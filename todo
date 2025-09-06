@@ -1,0 +1,11 @@
+# Done
+
+-> Get basic ray tracing / casting up and running
+
+
+# To do (future scope and use of raycasting)
+
+-> Get walls, ceiling, floor rendering work
+-> Add movement & collision detection
+-> Add textured walls and enemies
+-> Expand into Doom-like mechanics (weapons, enemies, levels)
