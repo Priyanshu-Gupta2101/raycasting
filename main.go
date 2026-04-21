@@ -25,25 +25,36 @@ type Game struct {
 	world *game.World
 }
 
+func KeyPressed() {
+
+}
+
 func (g *Game) Update() error {
+	dx, dy := ebiten.CursorPosition()
 
 	particleRaw, ok := g.world.GetFirstEntity("particle")
 	if ok {
 		if particle, ok := particleRaw.(*entity.Particle); ok {
-			nx := (noise.Noise1D(xOff) + 1) / 2 * float64(common.ScreenWidth)
-			ny := (noise.Noise1D(yOff) + 1) / 2 * float64(common.ScreenHeight)
+			// nx := (noise.Noise1D(xOff) + 1) / 2 * float64(common.ScreenWidth/2)
+			// ny := (noise.Noise1D(yOff) + 1) / 2 * float64(common.ScreenHeight)
 
-			particle.Pos.X = nx
-			particle.Pos.Y = ny
+			particle.Pos.X = float64(dx)
+			particle.Pos.Y = float64(dy)
 
 			for i := range particle.Rays {
 				particle.Rays[i].Pos = particle.Pos
 			}
+
+			if ebiten.IsKeyPressed(ebiten.KeyLeft) {
+				particle.Rotate(1)
+			} else if ebiten.IsKeyPressed(ebiten.KeyRight) {
+				particle.Rotate(-1)
+			}
 		}
 	}
 
-	xOff += 0.005
-	yOff += 0.005
+	// xOff += 0.005
+	// yOff += 0.005
 
 	return nil
 }
@@ -56,18 +67,18 @@ func (g *Game) Draw(screen *ebiten.Image) {
 
 	boundaries := g.world.GetEntities("boundary")
 	particleRaw, ok := g.world.GetFirstEntity("particle")
-
 	if !ok {
 		panic("can't find particle")
 	}
 
 	particle, ok := particleRaw.(*entity.Particle)
-
 	if !ok {
 		panic("particle type casting failed")
 	}
 
-	for _, ray := range particle.Rays {
+	var scene = make([]float32, len(particle.Rays))
+
+	for i, ray := range particle.Rays {
 		var closest *base.Point
 		record := math.MaxFloat64
 
@@ -93,6 +104,7 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		}
 
 		if closest != nil {
+			scene[i] = float32(record)
 			vector.StrokeLine(
 				screen,
 				float32(particle.Pos.X), float32(particle.Pos.Y),
@@ -101,7 +113,31 @@ func (g *Game) Draw(screen *ebiten.Image) {
 				color.NRGBA{R: 255, G: 255, B: 255, A: 128},
 				false,
 			)
+		} else {
+			scene[i] = float32(math.Inf(1))
 		}
+	}
+
+	w := float32(common.ScreenWidth/2) / float32(len(scene))
+
+	for i, dist := range scene {
+		if math.IsInf(float64(dist), 1) {
+			continue
+		}
+
+		b := uint8(base.Fmap(dist, 0, float32(common.ScreenWidth), 255, 0))
+
+		h := base.Fmap(dist, 0, float32(common.ScreenWidth), float32(common.ScreenHeight), 0)
+
+		col := color.NRGBA{R: b, G: b, B: b, A: 255}
+
+		vector.DrawFilledRect(
+			screen,
+			float32(i)*w+common.ScreenWidth/2, (float32(common.ScreenHeight)-h)/2,
+			w, h,
+			col,
+			true,
+		)
 	}
 
 }
@@ -119,25 +155,66 @@ func main() {
 	for i := 0; i < 4; i++ {
 		temp := entity.CreateBoundary(
 			base.Point{
-				X: float64(rand.Intn(common.ScreenWidth)),
+				X: float64(rand.Intn(common.ScreenWidth / 2)),
 				Y: float64(rand.Intn(common.ScreenHeight)),
 			},
 			base.Point{
-				X: float64(rand.Intn(common.ScreenWidth)),
+				X: float64(rand.Intn(common.ScreenWidth / 2)),
 				Y: float64(rand.Intn(common.ScreenHeight)),
 			},
 		)
 		entities = append(entities, temp)
 	}
 
-	particle := entity.CreateParticle(
+	entities = append(entities, entity.CreateParticle(
 		base.Point{
 			X: common.ScreenWidth / 2,
 			Y: common.ScreenWidth / 2,
 		},
-	)
+	))
 
-	entities = append(entities, particle)
+	entities = append(entities, entity.CreateBoundary(
+		base.Point{
+			X: float64(0),
+			Y: float64(0),
+		},
+		base.Point{
+			X: float64(common.ScreenWidth / 2),
+			Y: float64(0),
+		},
+	))
+
+	entities = append(entities, entity.CreateBoundary(
+		base.Point{
+			X: float64(common.ScreenWidth / 2),
+			Y: float64(0),
+		},
+		base.Point{
+			X: float64(common.ScreenWidth / 2),
+			Y: float64(common.ScreenHeight),
+		},
+	))
+
+	entities = append(entities, entity.CreateBoundary(
+		base.Point{
+			X: float64(common.ScreenWidth / 2),
+			Y: float64(common.ScreenHeight),
+		},
+		base.Point{
+			X: float64(0),
+			Y: float64(common.ScreenHeight),
+		},
+	))
+	entities = append(entities, entity.CreateBoundary(
+		base.Point{
+			X: float64(0),
+			Y: float64(common.ScreenHeight),
+		},
+		base.Point{
+			X: float64(0),
+			Y: float64(0),
+		},
+	))
 
 	world.AddEntities(
 		entities...,

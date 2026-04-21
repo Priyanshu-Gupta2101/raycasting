@@ -10,8 +10,9 @@ import (
 )
 
 type Particle struct {
-	Pos  base.Point
-	Rays []Ray
+	Pos   base.Point
+	Rays  []Ray
+	Angle float64
 }
 
 func (p *Particle) Cast(b *Boundary) (base.Point, bool) {
@@ -38,8 +39,8 @@ func (p *Particle) Update() bool {
 
 func CreateParticle(pt base.Point) *Particle {
 	var rays []Ray
-	for i := 0.0; i < 360; i++ {
-		angle := float64(i) * math.Pi / 180
+	for i := 0.0; i < 90; i++ {
+		angle := i * math.Pi / 180
 		dx := math.Cos(angle)
 		dy := math.Sin(angle)
 		rays = append(rays, Ray{
@@ -47,8 +48,18 @@ func CreateParticle(pt base.Point) *Particle {
 			Dir: base.Point{X: dx, Y: dy},
 		})
 	}
+	return &Particle{Rays: rays, Pos: pt, Angle: 0}
+}
 
-	return &Particle{Rays: rays, Pos: pt}
+func (p *Particle) Rotate(delta int) {
+	p.Angle += float64(delta) * math.Pi / 180
+
+	for i := 0; i < len(p.Rays); i++ {
+		newAngle := p.Angle + float64(i)*math.Pi/180
+		dx := math.Cos(newAngle)
+		dy := math.Sin(newAngle)
+		p.Rays[i].Dir = base.Point{X: dx, Y: dy}
+	}
 }
 
 func (p *Particle) LookAt(screen *ebiten.Image, wall *Boundary) {

@@ -36,3 +36,7 @@ func (p *Point) Normalize() {
 	p.X /= sz
 	p.Y /= sz
 }
+
+func Fmap(value, start1, stop1, start2, stop2 float32) float32 {
+	return start2 + (stop2-start2)*((value-start1)/(stop1-start1))
+}
